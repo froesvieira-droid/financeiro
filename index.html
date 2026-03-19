@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meu Controle Financeiro</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --success: #27ae60;
+            --danger: #e74c3c;
+            --light: #f4f7f6;
+            --edit: #f39c12;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--light);
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            padding: 15px;
+            border-radius: 8px;
+            color: white;
+            text-align: center;
+        }
+
+        .card h3 { margin: 0; font-size: 0.8rem; text-transform: uppercase; opacity: 0.9; }
+        .card p { margin: 5px 0 0; font-size: 1.2rem; font-weight: bold; }
+
+        .income { background-color: var(--success); }
+        .expenses { background-color: var(--danger); }
+        .balance { background-color: var(--primary); }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .main-content { grid-template-columns: 1fr; }
+            .container { padding: 15px; }
+        }
+
+        form { display: flex; flex-direction: column; gap: 10px; }
+
+        input, select, button {
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .btn-add { background-color: var(--primary); color: white; border: none; cursor: pointer; font-weight: bold; }
+        .btn-update { background-color: var(--edit); color: white; display: none; border: none; cursor: pointer; font-weight: bold; }
+
+        .chart-container { position: relative; height: 250px; }
+
+        .table-responsive { overflow-x: auto; margin-top: 20px; }
+        table { width: 100%; border-collapse: collapse; min-width: 400px; }
+        th, td { text-align: left; padding: 12px; border-bottom: 1px solid #eee; font-size: 0.9rem; }
+
+        .actions { display: flex; gap: 10px; }
+        .btn-edit { color: var(--edit); cursor: pointer; border: none; background: none; font-weight: bold; }
+        .btn-del { color: var(--danger); cursor: pointer; border: none; background: none; font-weight: bold; }
+
+        .type-up { color: var(--success); font-weight: bold; }
+        .type-down { color: var(--danger); font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header style="text-align: center; margin-bottom: 20px;">
+        <h2 style="margin:0; color: var(--primary);">Controle de Despesas</h2>
+    </header>
+
+    <div class="summary-cards" id="summary">
+        <div class="card income"><h3>Entradas</h3><p id="total-income">R$ 0,00</p></div>
+        <div class="card expenses"><h3>Saídas</h3><p id="total-expense">R$ 0,00</p></div>
+        <div class="card balance"><h3>Saldo</h3><p id="total-balance">R$ 0,00</p></div>
+    </div>
+
+    <div class="main-content">
+        <div>
+            <form id="finance-form">
+                <input type="hidden" id="edit-id">
+                <input type="text" id="description" placeholder="Descrição (ex: Mercado)" required>
+                <input type="number" id="amount" placeholder="Valor R$" step="0.01" required>
+                <select id="type">
+                    <option value="income">Receita (+)</option>
+                    <option value="expense">Despesa (-)</option>
+                </select>
+                <button type="submit" id="btn-submit" class="btn-add">Adicionar Lançamento</button>
+                <button type="button" id="btn-cancel-edit" class="btn-update" onclick="resetForm()">Cancelar Edição</button>
+            </form>
+        </div>
+        <div class="chart-container">
+            <canvas id="financeChart"></canvas>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table id="transaction-table">
+            <thead>
+                <tr>
+                    <th>Descrição</th>
+                    <th>Valor</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // Carrega dados salvos ou inicia array vazio
+    let transactions = JSON.parse(localStorage.getItem('minhas_financas')) || [];
+    let myChart;
+    let editMode = false;
+
+    const form = document.getElementById('finance-form');
+    const btnSubmit = document.getElementById('btn-submit');
+    const btnCancel = document.getElementById('btn-cancel-edit');
+    const tableBody = document.querySelector('#transaction-table tbody');
+
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        
+        const id = document.getElementById('edit-id').value;
+        const description = document.getElementById('description').value;
+        const amount = parseFloat(document.getElementById('amount').value);
+        const type = document.getElementById('type').value;
+
+        if (editMode) {
+            // Atualiza transação existente
+            transactions = transactions.map(t => t.id == id ? { ...t, description, amount, type } : t);
+            editMode = false;
+        } else {
+            // Nova transação
+            transactions.push({ id: Date.now(), description, amount, type });
+        }
+
+        saveAndRefresh();
+        resetForm();
+    });
+
+    function saveAndRefresh() {
+        localStorage.setItem('minhas_financas', JSON.stringify(transactions));
+        updateUI();
+    }
+
+    function resetForm() {
+        form.reset();
+        document.getElementById('edit-id').value = '';
+        btnSubmit.innerText = "Adicionar Lançamento";
+        btnSubmit.className = "btn-add";
+        btnCancel.style.display = "none";
+        editMode = false;
+    }
+
+    function editTransaction(id) {
+        const t = transactions.find(item => item.id === id);
+        if (t) {
+            document.getElementById('edit-id').value = t.id;
+            document.getElementById('description').value = t.description;
+            document.getElementById('amount').value = t.amount;
+            document.getElementById('type').value = t.type;
+
+            btnSubmit.innerText = "Salvar Alteração";
+            btnSubmit.className = "btn-update";
+            btnSubmit.style.display = "block";
+            btnCancel.style.display = "block";
+            editMode = true;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    }
+
+    function deleteTransaction(id) {
+        if(confirm("Deseja excluir este lançamento?")) {
+            transactions = transactions.filter(t => t.id !== id);
+            saveAndRefresh();
+        }
+    }
+
+    function updateUI() {
+        tableBody.innerHTML = '';
+        let income = 0;
+        let expense = 0;
+
+        transactions.forEach(t => {
+            const row = document.createElement('tr');
+            const valFormatted = t.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            
+            if(t.type === 'income') income += t.amount;
+            else expense += t.amount;
+
+            row.innerHTML = `
+                <td>${t.description}</td>
+                <td class="${t.type === 'income' ? 'type-up' : 'type-down'}">${valFormatted}</td>
+                <td class="actions">
+                    <button class="btn-edit" onclick="editTransaction(${t.id})">Editar</button>
+                    <button class="btn-del" onclick="deleteTransaction(${t.id})">Excluir</button>
+                </td>
+            `;
+            tableBody.prepend(row);
+        });
+
+        document.getElementById('total-income').innerText = income.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        document.getElementById('total-expense').innerText = expense.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        document.getElementById('total-balance').innerText = (income - expense).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+        updateChart(income, expense);
+    }
+
+    function updateChart(income, expense) {
+        const ctx = document.getElementById('financeChart').getContext('2d');
+        if (myChart) myChart.destroy();
+        myChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Entradas', 'Saídas'],
+                datasets: [{
+                    data: [income, expense],
+                    backgroundColor: ['#27ae60', '#e74c3c'],
+                    hoverOffset: 4
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        });
+    }
+
+    // Inicialização
+    updateUI();
+</script>
+
+</body>
+</html>
