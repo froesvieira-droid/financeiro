@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Meu Controle Financeiro</title>
+    <title>Finanças Vieira</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         :root {
@@ -12,93 +12,100 @@
             --danger: #e74c3c;
             --light: #f4f7f6;
             --edit: #f39c12;
+            --dark: #1a252f;
         }
 
         body {
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            font-family: 'Segoe UI', system-ui, sans-serif;
             background-color: var(--light);
-            margin: 0;
-            padding: 10px;
-            display: flex;
-            justify-content: center;
+            margin: 0; padding: 0;
+            display: flex; justify-content: center; min-height: 100vh;
         }
 
+        /* TELA DE LOGIN */
+        #login-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--dark); display: flex; flex-direction: column;
+            align-items: center; justify-content: center; z-index: 1000; color: white;
+        }
+
+        .login-box {
+            background: white; padding: 30px; border-radius: 12px;
+            display: flex; flex-direction: column; gap: 15px; width: 85%; max-width: 350px;
+        }
+
+        .login-box h2 { color: var(--primary); margin: 0 0 10px; text-align: center; }
+        .login-box input { padding: 12px; border: 1px solid #ddd; border-radius: 6px; }
+        .login-box button { background: var(--success); color: white; border: none; padding: 12px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+
+        /* PAINEL PRINCIPAL */
         .container {
-            max-width: 900px;
-            width: 100%;
-            background: white;
-            padding: 20px;
-            border-radius: 12px;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            max-width: 900px; width: 100%; background: white;
+            padding: 20px; border-radius: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            margin: 20px; display: none; /* Escondido até o login */
+        }
+
+        .month-selector {
+            display: flex; justify-content: space-between; align-items: center;
+            background: var(--primary); color: white; padding: 15px;
+            border-radius: 8px; margin-bottom: 20px;
         }
 
         .summary-cards {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-            gap: 10px;
-            margin-bottom: 25px;
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 10px; margin-bottom: 25px;
         }
 
-        .card {
-            padding: 15px;
-            border-radius: 8px;
-            color: white;
-            text-align: center;
-        }
-
-        .card h3 { margin: 0; font-size: 0.8rem; text-transform: uppercase; opacity: 0.9; }
-        .card p { margin: 5px 0 0; font-size: 1.2rem; font-weight: bold; }
+        .card { padding: 15px; border-radius: 8px; color: white; text-align: center; }
+        .card h3 { margin: 0; font-size: 0.75rem; text-transform: uppercase; opacity: 0.9; }
+        .card p { margin: 5px 0 0; font-size: 1.1rem; font-weight: bold; }
 
         .income { background-color: var(--success); }
         .expenses { background-color: var(--danger); }
-        .balance { background-color: var(--primary); }
+        .balance { background-color: var(--dark); }
 
-        .main-content {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-        }
+        .main-content { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 
         @media (max-width: 600px) {
             .main-content { grid-template-columns: 1fr; }
-            .container { padding: 15px; }
+            .container { margin: 10px; padding: 15px; }
         }
 
         form { display: flex; flex-direction: column; gap: 10px; }
-
-        input, select, button {
-            padding: 12px;
-            border: 1px solid #ddd;
-            border-radius: 6px;
-            font-size: 1rem;
-            outline: none;
-        }
+        input, select, button { padding: 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 1rem; }
 
         .btn-add { background-color: var(--primary); color: white; border: none; cursor: pointer; font-weight: bold; }
         .btn-update { background-color: var(--edit); color: white; display: none; border: none; cursor: pointer; font-weight: bold; }
 
-        .chart-container { position: relative; height: 250px; }
-
+        .chart-container { position: relative; height: 220px; }
         .table-responsive { overflow-x: auto; margin-top: 20px; }
-        table { width: 100%; border-collapse: collapse; min-width: 400px; }
-        th, td { text-align: left; padding: 12px; border-bottom: 1px solid #eee; font-size: 0.9rem; }
+        table { width: 100%; border-collapse: collapse; min-width: 350px; }
+        th, td { text-align: left; padding: 10px; border-bottom: 1px solid #eee; font-size: 0.85rem; }
 
-        .actions { display: flex; gap: 10px; }
-        .btn-edit { color: var(--edit); cursor: pointer; border: none; background: none; font-weight: bold; }
-        .btn-del { color: var(--danger); cursor: pointer; border: none; background: none; font-weight: bold; }
-
-        .type-up { color: var(--success); font-weight: bold; }
-        .type-down { color: var(--danger); font-weight: bold; }
+        .actions { display: flex; gap: 8px; }
+        .btn-edit { color: var(--edit); cursor: pointer; border: none; background: none; }
+        .btn-del { color: var(--danger); cursor: pointer; border: none; background: none; }
     </style>
 </head>
 <body>
 
-<div class="container">
-    <header style="text-align: center; margin-bottom: 20px;">
-        <h2 style="margin:0; color: var(--primary);">Controle de Despesas</h2>
-    </header>
+<div id="login-screen">
+    <div class="login-box">
+        <h2>Acesso Restrito</h2>
+        <input type="password" id="password-input" placeholder="Digite sua senha">
+        <button onclick="checkLogin()">Entrar</button>
+        <p id="login-error" style="color:red; font-size: 0.8rem; display:none; text-align:center;">Senha incorreta!</p>
+    </div>
+</div>
 
-    <div class="summary-cards" id="summary">
+<div class="container" id="app-content">
+    <div class="month-selector">
+        <button onclick="changeMonth(-1)" style="background:none; border:none; color:white; font-size:1.5rem; cursor:pointer;">❮</button>
+        <h3 id="current-month-display" style="margin:0;">Janeiro 2026</h3>
+        <button onclick="changeMonth(1)" style="background:none; border:none; color:white; font-size:1.5rem; cursor:pointer;">❯</button>
+    </div>
+
+    <div class="summary-cards">
         <div class="card income"><h3>Entradas</h3><p id="total-income">R$ 0,00</p></div>
         <div class="card expenses"><h3>Saídas</h3><p id="total-expense">R$ 0,00</p></div>
         <div class="card balance"><h3>Saldo</h3><p id="total-balance">R$ 0,00</p></div>
@@ -108,14 +115,14 @@
         <div>
             <form id="finance-form">
                 <input type="hidden" id="edit-id">
-                <input type="text" id="description" placeholder="Descrição (ex: Mercado)" required>
+                <input type="text" id="description" placeholder="Descrição" required>
                 <input type="number" id="amount" placeholder="Valor R$" step="0.01" required>
                 <select id="type">
                     <option value="income">Receita (+)</option>
                     <option value="expense">Despesa (-)</option>
                 </select>
-                <button type="submit" id="btn-submit" class="btn-add">Adicionar Lançamento</button>
-                <button type="button" id="btn-cancel-edit" class="btn-update" onclick="resetForm()">Cancelar Edição</button>
+                <button type="submit" id="btn-submit" class="btn-add">Salvar no Mês</button>
+                <button type="button" id="btn-cancel-edit" class="btn-update" onclick="resetForm()">Cancelar</button>
             </form>
         </div>
         <div class="chart-container">
@@ -138,31 +145,50 @@
 </div>
 
 <script>
-    // Carrega dados salvos ou inicia array vazio
-    let transactions = JSON.parse(localStorage.getItem('minhas_financas')) || [];
+    // CONFIGURAÇÃO DE ACESSO
+    const SENHA_MESTRA = "1234"; // Altere sua senha aqui!
+
+    let allData = JSON.parse(localStorage.getItem('finance_data_v3')) || {};
+    let currentDate = new Date(); // Mês atual
     let myChart;
     let editMode = false;
 
-    const form = document.getElementById('finance-form');
-    const btnSubmit = document.getElementById('btn-submit');
-    const btnCancel = document.getElementById('btn-cancel-edit');
-    const tableBody = document.querySelector('#transaction-table tbody');
+    function checkLogin() {
+        const input = document.getElementById('password-input').value;
+        if(input === SENHA_MESTRA) {
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('app-content').style.display = 'block';
+            updateUI();
+        } else {
+            document.getElementById('login-error').style.display = 'block';
+        }
+    }
 
+    function getMonthKey() {
+        return `${currentDate.getFullYear()}-${currentDate.getMonth()}`;
+    }
+
+    function changeMonth(delta) {
+        currentDate.setMonth(currentDate.getMonth() + delta);
+        updateUI();
+    }
+
+    const form = document.getElementById('finance-form');
     form.addEventListener('submit', (e) => {
         e.preventDefault();
-        
+        const key = getMonthKey();
+        if (!allData[key]) allData[key] = [];
+
         const id = document.getElementById('edit-id').value;
         const description = document.getElementById('description').value;
         const amount = parseFloat(document.getElementById('amount').value);
         const type = document.getElementById('type').value;
 
         if (editMode) {
-            // Atualiza transação existente
-            transactions = transactions.map(t => t.id == id ? { ...t, description, amount, type } : t);
+            allData[key] = allData[key].map(t => t.id == id ? { ...t, description, amount, type } : t);
             editMode = false;
         } else {
-            // Nova transação
-            transactions.push({ id: Date.now(), description, amount, type });
+            allData[key].push({ id: Date.now(), description, amount, type });
         }
 
         saveAndRefresh();
@@ -170,69 +196,74 @@
     });
 
     function saveAndRefresh() {
-        localStorage.setItem('minhas_financas', JSON.stringify(transactions));
+        localStorage.setItem('finance_data_v3', JSON.stringify(allData));
         updateUI();
     }
 
     function resetForm() {
         form.reset();
-        document.getElementById('edit-id').value = '';
-        btnSubmit.innerText = "Adicionar Lançamento";
-        btnSubmit.className = "btn-add";
-        btnCancel.style.display = "none";
+        document.getElementById('btn-submit').innerText = "Salvar no Mês";
+        document.getElementById('btn-submit').className = "btn-add";
+        document.getElementById('btn-cancel-edit').style.display = "none";
         editMode = false;
     }
 
     function editTransaction(id) {
-        const t = transactions.find(item => item.id === id);
+        const key = getMonthKey();
+        const t = allData[key].find(item => item.id === id);
         if (t) {
             document.getElementById('edit-id').value = t.id;
             document.getElementById('description').value = t.description;
             document.getElementById('amount').value = t.amount;
             document.getElementById('type').value = t.type;
-
-            btnSubmit.innerText = "Salvar Alteração";
-            btnSubmit.className = "btn-update";
-            btnSubmit.style.display = "block";
-            btnCancel.style.display = "block";
+            document.getElementById('btn-submit').innerText = "Confirmar Edição";
+            document.getElementById('btn-submit').className = "btn-update";
+            document.getElementById('btn-submit').style.display = "block";
+            document.getElementById('btn-cancel-edit').style.display = "block";
             editMode = true;
-            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
     }
 
     function deleteTransaction(id) {
-        if(confirm("Deseja excluir este lançamento?")) {
-            transactions = transactions.filter(t => t.id !== id);
+        if(confirm("Excluir este item?")) {
+            const key = getMonthKey();
+            allData[key] = allData[key].filter(t => t.id !== id);
             saveAndRefresh();
         }
     }
 
     function updateUI() {
+        const key = getMonthKey();
+        const transactions = allData[key] || [];
+        const tableBody = document.querySelector('#transaction-table tbody');
+        
+        // Atualizar Título do Mês
+        const monthNames = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+        document.getElementById('current-month-display').innerText = `${monthNames[currentDate.getMonth()]} ${currentDate.getFullYear()}`;
+
         tableBody.innerHTML = '';
-        let income = 0;
-        let expense = 0;
+        let income = 0; let expense = 0;
 
         transactions.forEach(t => {
             const row = document.createElement('tr');
-            const valFormatted = t.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-            
-            if(t.type === 'income') income += t.amount;
-            else expense += t.amount;
+            if(t.type === 'income') income += t.amount; else expense += t.amount;
 
             row.innerHTML = `
                 <td>${t.description}</td>
-                <td class="${t.type === 'income' ? 'type-up' : 'type-down'}">${valFormatted}</td>
+                <td style="color:${t.type === 'income' ? 'var(--success)' : 'var(--danger)'}; font-weight:bold">
+                    ${t.amount.toLocaleString('pt-BR', {style:'currency', currency:'BRL'})}
+                </td>
                 <td class="actions">
-                    <button class="btn-edit" onclick="editTransaction(${t.id})">Editar</button>
-                    <button class="btn-del" onclick="deleteTransaction(${t.id})">Excluir</button>
+                    <button class="btn-edit" onclick="editTransaction(${t.id})">✎</button>
+                    <button class="btn-del" onclick="deleteTransaction(${t.id})">🗑</button>
                 </td>
             `;
             tableBody.prepend(row);
         });
 
-        document.getElementById('total-income').innerText = income.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-        document.getElementById('total-expense').innerText = expense.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-        document.getElementById('total-balance').innerText = (income - expense).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        document.getElementById('total-income').innerText = income.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+        document.getElementById('total-expense').innerText = expense.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+        document.getElementById('total-balance').innerText = (income - expense).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
 
         updateChart(income, expense);
     }
@@ -244,19 +275,11 @@
             type: 'doughnut',
             data: {
                 labels: ['Entradas', 'Saídas'],
-                datasets: [{
-                    data: [income, expense],
-                    backgroundColor: ['#27ae60', '#e74c3c'],
-                    hoverOffset: 4
-                }]
+                datasets: [{ data: [income, expense], backgroundColor: ['#27ae60', '#e74c3c'] }]
             },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
         });
     }
-
-    // Inicialização
-    updateUI();
 </script>
-
 </body>
 </html>
